@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -20,16 +21,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Extract Project
+        run: |
+          unzip -q PHANTOM_CARD_Android_Project_fixed.zip -d .
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Build APK
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: gradle -p PHANTOM_CARD assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Phantom-Card-APK
-          path: '**/build/outputs/apk/debug/*.apk'
+          name: PHANTOM-CARD-APK
+          path: PHANTOM_CARD/app/build/outputs/apk/debug/*.apk
