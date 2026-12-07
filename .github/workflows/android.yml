@@ -29,42 +29,62 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Check project files
+      - name: Find Android project
         run: |
-          echo "Checking PHANTOM CARD project..."
-          test -f PHANTOM_CARD/settings.gradle.kts
-          test -f PHANTOM_CARD/build.gradle.kts
-          test -f PHANTOM_CARD/app/build.gradle.kts
-          echo "Project files found successfully."
+          echo "Searching for Android project..."
+
+          PROJECT_DIR=""
+
+          while IFS= read -r SETTINGS_FILE; do
+            DIR="$(dirname "$SETTINGS_FILE")"
+
+            if [ -f "$DIR/app/build.gradle.kts" ]; then
+              PROJECT_DIR="$DIR"
+              break
+            fi
+          done < <(find . -type f -name "settings.gradle.kts")
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: Android project not found!"
+            echo "Repository files:"
+            find . -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "Project found at: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
-        working-directory: PHANTOM_CARD
         run: |
+          cd "$PROJECT_DIR"
           gradle assembleDebug --no-daemon --stacktrace
 
       - name: Verify APK
         run: |
-          APK_PATH="PHANTOM_CARD/app/build/outputs/apk/debug/app-debug.apk"
+          APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
 
           if [ ! -f "$APK_PATH" ]; then
-            echo "ERROR: APK file was not generated."
+            echo "ERROR: APK was not generated!"
             exit 1
           fi
 
-          echo "APK successfully generated:"
+          echo "APK generated successfully:"
           ls -lh "$APK_PATH"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PHANTOM-CARD-2.2-APK
-          path: PHANTOM_CARD/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
