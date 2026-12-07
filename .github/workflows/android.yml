@@ -28,17 +28,16 @@ jobs:
 
       - name: Extract Android Project
         run: |
-          unzip -q PHANTOM_CARD_2.3_FIXED_COMPILE_PATCH.zip -d .
-          
-          test -f PHANTOM_CARD/settings.gradle.kts
-          test -f PHANTOM_CARD/app/build.gradle.kts
+          unzip -q PHANTOM_CARD_2.3_CARD_SIZE_FIXED.zip -d extracted
+          test -f extracted/PHANTOM_CARD/settings.gradle.kts
+          test -f extracted/PHANTOM_CARD/app/build.gradle.kts
 
       - name: Build Debug APK
-        run: gradle -p PHANTOM_CARD assembleDebug
+        run: gradle -p extracted/PHANTOM_CARD assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PHANTOM-CARD-2.3-APK
-          path: PHANTOM_CARD/app/build/outputs/apk/debug/*.apk
+          path: extracted/PHANTOM_CARD/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
