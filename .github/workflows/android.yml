@@ -39,6 +39,30 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Extract Android project ZIP
+        run: |
+          echo "Searching for project ZIP..."
+
+          ZIP_FILE=$(find . \
+            -maxdepth 2 \
+            -type f \
+            -iname "*.zip" \
+            -not -path "./.git/*" \
+            | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: Project ZIP not found!"
+            exit 1
+          fi
+
+          echo "ZIP found: $ZIP_FILE"
+
+          mkdir -p extracted_project
+
+          unzip -q "$ZIP_FILE" -d extracted_project
+
+          echo "ZIP extracted successfully."
+
       - name: Find Android project
         run: |
           echo "Searching for Android project..."
@@ -52,12 +76,14 @@ jobs:
               PROJECT_DIR="$DIR"
               break
             fi
-          done < <(find . -type f -name "settings.gradle.kts")
+          done < <(find extracted_project \
+            -type f \
+            -name "settings.gradle.kts")
 
           if [ -z "$PROJECT_DIR" ]; then
             echo "ERROR: Android project not found!"
-            echo "Repository files:"
-            find . -maxdepth 4 -type f
+            echo "Extracted files:"
+            find extracted_project -maxdepth 5 -type f
             exit 1
           fi
 
@@ -67,7 +93,10 @@ jobs:
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          gradle assembleDebug --no-daemon --stacktrace
+
+          gradle assembleDebug \
+            --no-daemon \
+            --stacktrace
 
       - name: Verify APK
         run: |
