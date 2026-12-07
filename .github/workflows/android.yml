@@ -7,39 +7,94 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
+      # دریافت فایل‌های مخزن
       - name: Checkout
         uses: actions/checkout@v4
 
+      # نصب Java 17
       - name: Setup JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Check ZIP File
+      # بررسی وجود فایل پروژه
+      - name: Check Project ZIP
         run: |
-          ls -la
-          find . -name "*.zip"
+          ZIP_FILE="PHANTOM_CARD_Android_Project_2.1_Shake.zip"
 
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: Project ZIP not found!"
+            echo "Files in repository:"
+            ls -la
+            find . -name "*.zip"
+            exit 1
+          fi
+
+          echo "Project ZIP found."
+          ls -lh "$ZIP_FILE"
+
+      # استخراج پروژه
       - name: Extract Project
         run: |
-          unzip -q PHANTOM_CARD_Android_Project_2.1_Shake.zip -d .
+          unzip -o -q PHANTOM_CARD_Android_Project_2.1_Shake.zip -d .
 
+      # بررسی ساختار پروژه
+      - name: Verify Project
+        run: |
+          if [ ! -f "PHANTOM_CARD/build.gradle.kts" ]; then
+            echo "ERROR: Project Gradle file not found."
+            find . -name "build.gradle*" -o -name "settings.gradle*"
+            exit 1
+          fi
+
+          if [ ! -f "PHANTOM_CARD/app/build.gradle.kts" ]; then
+            echo "ERROR: App Gradle file not found."
+            exit 1
+          fi
+
+          echo "Project structure verified."
+
+      # آماده‌سازی Gradle
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      # ساخت APK از ابتدا
       - name: Build APK
-        run: gradle -p PHANTOM_CARD assembleDebug
+        run: |
+          gradle -p PHANTOM_CARD clean assembleDebug --no-daemon
 
+      # بررسی وجود و سلامت APK
+      - name: Verify APK
+        run: |
+          APK="PHANTOM_CARD/app/build/outputs/apk/debug/app-debug.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated."
+            exit 1
+          fi
+
+          echo "APK generated successfully."
+          ls -lh "$APK"
+
+          echo "Checking APK archive integrity..."
+          unzip -t "$APK"
+
+      # آپلود APK نهایی
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PHANTOM-CARD-APK
-          path: PHANTOM_CARD/app/build/outputs/apk/debug/*.apk
+          path: PHANTOM_CARD/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
