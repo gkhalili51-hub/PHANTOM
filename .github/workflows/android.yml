@@ -21,9 +21,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Check ZIP File
+        run: |
+          ls -la
+          find . -name "*.zip"
+
       - name: Extract Project
         run: |
-          unzip -q PHANTOM_CARD_Android_Project_fixed.zip -d .
+          unzip -q PHANTOM_CARD_Android_Project_2.1_Shake.zip -d .
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
