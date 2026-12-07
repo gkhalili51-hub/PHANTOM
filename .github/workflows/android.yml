@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -25,12 +25,11 @@ jobs:
           java-version: '17'
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK 35
+      - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Setup Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -39,10 +38,11 @@ jobs:
 
       - name: Check project files
         run: |
-          echo "Checking project directory..."
-          ls -la PHANTOM_CARD
+          echo "Checking PHANTOM CARD project..."
           test -f PHANTOM_CARD/settings.gradle.kts
+          test -f PHANTOM_CARD/build.gradle.kts
           test -f PHANTOM_CARD/app/build.gradle.kts
+          echo "Project files found successfully."
 
       - name: Build APK
         working-directory: PHANTOM_CARD
@@ -51,14 +51,15 @@ jobs:
 
       - name: Verify APK
         run: |
-          APK="PHANTOM_CARD/app/build/outputs/apk/debug/app-debug.apk"
+          APK_PATH="PHANTOM_CARD/app/build/outputs/apk/debug/app-debug.apk"
 
-          if [ ! -f "$APK" ]; then
-            echo "APK was not generated!"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: APK file was not generated."
             exit 1
           fi
 
-          ls -lh "$APK"
+          echo "APK successfully generated:"
+          ls -lh "$APK_PATH"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
